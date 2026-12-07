@@ -1,0 +1,10 @@
+[RTL8125]
+Type = NDIS
+Title = "Realtek RTL8125 2.5GbE PCIe Ethernet (OS/2 native)"
+Version = 0.1
+DriverName = RTL8125$
+Xports = NETBEUI, LANDD
+
+[File]
+Name = RTL8125.OS2
+Path = IBMCOM\MACS

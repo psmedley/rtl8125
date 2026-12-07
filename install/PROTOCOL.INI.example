@@ -1,0 +1,15 @@
+; Example \IBMCOM\PROTOCOL.INI stanza for RTL8125.OS2 (Realtek RTL8125 2.5GbE PCIe Ethernet).
+; Usually created automatically by MPTS / Network Adapters and Protocol Services using RTL8125.NIF.
+
+[RTL8125_NIF]
+   DriverName = RTL8125$
+; Optional overrides:
+;   NETADDRESS = "02E04C812501"   ; Override hardware MAC address (12 hex digits)
+;   SPEED = 1000                  ; Limit max advertised speed: 10, 100, 1000, or 2500 (default: auto)
+;   EEE = 0                       ; Energy Efficient Ethernet: 0 = off (default), 1 = on
+;   MSI = 1                       ; ACPI.PSD MSI interrupt: 1 = on (default), 0 = force legacy INTx
+;   IRQ = 11                      ; Override PCI interrupt line (forces legacy INTx)
+;   RM = 1                        ; Resource Manager (RESMGR$) registration: 1 = on (default), 0 = skip
+
+; Bind TCP/IP to RTL8125_NIF (under [TCPIP_NIF]):
+;   Bindings = RTL8125_NIF
