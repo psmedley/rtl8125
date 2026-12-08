@@ -6,15 +6,15 @@ framework from [psmedley/iwlwifi](https://github.com/psmedley/iwlwifi), without 
 
 ## Supported Hardware
 
-| PCI ID | Chip / Family | XID (`TxConfig[31:20] & 0xFCF`) |
-| --- | --- | --- |
-| `10EC:8125` | Realtek RTL8125A | `0x609` |
-| `10EC:8125` | Realtek RTL8125B / RTL8125BG | `0x641` |
-| `10EC:8125` | Realtek RTL8125D / RTL8125K / RTL9151A / RTL9151AS | `0x688`, `0x689`, `0x68A`, `0x68B`, `0x7C8` |
-| `10EC:8125` | Realtek RTL8125CP | `0x708` |
-| `10EC:8125` | Realtek RTL8125BP (incl. DASH start/stop handoff) | `0x681` |
-| `10EC:3000` | Killer E3000 2.5GbE (RTL8125B) | `0x641` |
-| `10EC:0E10` | Realtek RTL8125 OEM variant | `0x688`..`0x68B` |
+| PCI ID | Chip / Family | XID (`TxConfig[31:20] & 0xFCF`) | Status |
+| --- | --- | --- | --- |
+| `10EC:8125` | Realtek RTL8125B / RTL8125BG | `0x641` | **Working** (tested rev `05`, MSI, 8+ GB zero-error TX/RX) |
+| `10EC:8125` | Realtek RTL8125A | `0x609` | Untested |
+| `10EC:8125` | Realtek RTL8125D / RTL8125K / RTL9151A / RTL9151AS | `0x688`, `0x689`, `0x68A`, `0x68B`, `0x7C8` | Untested |
+| `10EC:8125` | Realtek RTL8125CP | `0x708` | Untested |
+| `10EC:8125` | Realtek RTL8125BP (incl. DASH start/stop handoff) | `0x681` | Untested |
+| `10EC:3000` | Killer E3000 2.5GbE (RTL8125B) | `0x641` | Untested |
+| `10EC:0E10` | Realtek RTL8125 OEM variant | `0x688`..`0x68B` | Untested |
 
 No external firmware files are required — RTL8125 operates directly with its built-in ROM PHY code.
 

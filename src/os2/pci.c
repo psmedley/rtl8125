@@ -27,9 +27,9 @@ ULONG  g_bar0;
 ULONG  g_bar_len = 0x00010000UL;
 
 static volatile UCHAR *g_bar0_va;
-USHORT g_nbarsel;
-USHORT g_irq_hooked, g_irq_count, g_irq_spurious;
-USHORT g_tmr_hooked, g_tmr_ticks, g_tmr_found, g_poll_chain;
+USHORT g_nbarsel, g_irq_hooked, g_tmr_hooked;
+ULONG  g_irq_count, g_irq_spurious;
+ULONG  g_tmr_ticks, g_tmr_found, g_poll_chain;
 
 /* ---- PCI configuration mechanism #1 ------------------------------------------------- */
 static ULONG cfg_addr(USHORT bdf, UCHAR reg)
@@ -281,7 +281,8 @@ void mmio_wr32(ULONG off, ULONG v)
 /* ---- Serialized 16-bit DevHlp context hook ------------------------------------------ */
 static ULONG  g_hook;
 static USHORT g_hook_ok;
-USHORT        g_hook_runs, g_hook_armfail, g_in_hook;
+ULONG         g_hook_runs, g_hook_armfail;
+USHORT        g_in_hook;
 
 int hook_init(void)
 {
