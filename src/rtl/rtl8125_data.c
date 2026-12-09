@@ -72,10 +72,11 @@ int rtl8125_tx_ready(void)
 }
 
 /* Reclaim completed TX descriptors (called under g_tx_lock or from context hook) */
-static void tx_reclaim_locked(void)
+static USHORT tx_reclaim_locked(void)
 {
-   ULONG dirty = g_rtl.dirty_tx;
-   ULONG cur   = g_rtl.cur_tx;
+   ULONG  dirty = g_rtl.dirty_tx;
+   ULONG  cur   = g_rtl.cur_tx;
+   USHORT done  = 0;
 
    while (dirty != cur) {
       USHORT entry = (USHORT)(dirty & (RTL_NUM_TX_DESC - 1));
@@ -84,6 +85,7 @@ static void tx_reclaim_locked(void)
       if (txd->opts1 & DESC_OWN)
          break;
       dirty++;
+      done++;
       g_rtl.tx_reclaimed++;
    }
 
@@ -94,21 +96,28 @@ static void tx_reclaim_locked(void)
       if (dirty != g_rtl.cur_tx && g_rtl.up)
          mmio_wr16(RTL_TXPOLL_8125, 0x0001U);
    }
+   return done;
+}
+
+static USHORT tx_reclaim_count(void)
+{
+   USHORT fl, cid, done = 0;
+
+   if (!g_rtl.rings_alloc)
+      return 0;
+   fl = rt_irq_save();
+   cid = (USHORT)(rt_cpu_id() + 1);
+   if (rt_lock_try(&g_tx_lock, cid) == 0) {
+      done = tx_reclaim_locked();
+      rt_lock_release(&g_tx_lock);
+   }
+   rt_irq_restore(fl);
+   return done;
 }
 
 void rtl8125_tx_reclaim(void)
 {
-   USHORT fl, cid;
-
-   if (!g_rtl.rings_alloc)
-      return;
-   fl = rt_irq_save();
-   cid = (USHORT)(rt_cpu_id() + 1);
-   if (rt_lock_try(&g_tx_lock, cid) == 0) {
-      tx_reclaim_locked();
-      rt_lock_release(&g_tx_lock);
-   }
-   rt_irq_restore(fl);
+   (void)tx_reclaim_count();
 }
 
 int rtl8125_tx_frame(const UCHAR *frame, USHORT len)
@@ -168,7 +177,7 @@ int rtl8125_tx_frame(const UCHAR *frame, USHORT len)
 }
 
 /* ---- RX ring drain (called in serialized context hook) ------------------------------ */
-static void rtl_rx_poll(USHORT budget)
+static USHORT rtl_rx_poll(USHORT budget)
 {
    USHORT count;
 
@@ -225,6 +234,7 @@ recycle:
       g_rtl.cur_rx++;
       g_rtl.work_seq++;
    }
+   return count;
 }
 
 /* ---- Interrupt top-half (called from pci.c:dd_irq_c at interrupt time) -------------- */
@@ -251,9 +261,9 @@ USHORT rtl8125_irq(void)
 /* ---- Context-hook bottom-half (called from pci.c:dd_hook_c) ------------------------- */
 void rtl8125_hook(void)
 {
-   ULONG isr;
-   UCHAR poll_link;
-   USHORT fl;
+   ULONG  isr;
+   UCHAR  poll_link;
+   USHORT fl, rx_done, tx_done;
 
    if (!g_rtl.up)
       return;
@@ -265,16 +275,57 @@ void rtl8125_hook(void)
    g_rtl.link_poll_req = 0;
    rt_irq_restore(fl);
 
-   rtl8125_tx_reclaim();
-   rtl_rx_poll(64);
+   tx_done = tx_reclaim_count();
+   rx_done = rtl_rx_poll(128);
 
    if ((isr & INTR_LINKCHG) || poll_link)
       rtl8125_phy_check_link();
 
-   /* Re-enable hardware interrupts; if more RX descriptors are ready, re-arm hook */
-   if (g_rtl.up) {
-      USHORT next_rx = (USHORT)(g_rtl.cur_rx & (RTL_NUM_RX_DESC - 1));
+   if (!g_rtl.up)
+      return;
+
+   /* Dynamic hardware timer-based interrupt moderation (modeled on OpenBSD if_rge):
+    * zero delay when idle, batches burst traffic into TIMERINT0 intervals when busy. */
+   if (g_rtl.coal_ticks && g_irq_count) {
+      if (g_rtl.sim_im) {
+         if (rx_done == 0 && tx_done == 0) {
+            mmio_wr32(RTL_TIMERINT0, 0UL);
+            mmio_wr32(RTL_INTRSTATUS_8125, INTR_PCSTIMEOUT);
+            g_rtl.sim_im   = 0;
+            g_rtl.irq_mask = RTL8125_IRQ_MASK;
+            mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+            /* Drain any frame that arrived during the mask transition */
+            tx_reclaim_count();
+            rtl_rx_poll(64);
+         } else {
+            mmio_wr32(RTL_TIMERCNT, 1UL);
+            mmio_wr32(RTL_INTRSTATUS_8125, INTR_PCSTIMEOUT);
+            mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+         }
+      } else if (rx_done > 0 || tx_done > 0) {
+         mmio_wr32(RTL_TIMERINT0, g_rtl.coal_ticks);
+         mmio_wr32(RTL_TIMERCNT, 1UL);
+         mmio_wr32(RTL_INTRSTATUS_8125, INTR_PCSTIMEOUT);
+         g_rtl.sim_im   = 1;
+         g_rtl.irq_mask = RTL8125_IRQ_MASK_TIMER;
+         mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+      } else {
+         mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+      }
+   } else {
+      if (g_rtl.sim_im) {
+         mmio_wr32(RTL_TIMERINT0, 0UL);
+         mmio_wr32(RTL_INTRSTATUS_8125, INTR_PCSTIMEOUT);
+         g_rtl.sim_im   = 0;
+         g_rtl.irq_mask = RTL8125_IRQ_MASK;
+      }
       mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+   }
+
+   if (rx_done >= 128) {
+      hook_arm();
+   } else if (!g_rtl.sim_im) {
+      USHORT next_rx = (USHORT)(g_rtl.cur_rx & (RTL_NUM_RX_DESC - 1));
       if (!(g_rtl.rx_desc[next_rx].opts1 & DESC_OWN))
          hook_arm();
    }

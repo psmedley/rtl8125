@@ -8,7 +8,7 @@
 #include "os2dd.h"
 
 #define DRV_NAME        "RTL8125"
-#define DRV_VERSION     "0.1.0"
+#define DRV_VERSION     "0.1.1"
 #define DRV_BUILD       "mixed16/32"
 #define DRV_NIF         "RTL8125_NIF"
 #define DRV_NIF_LC      "rtl8125_nif"
@@ -113,6 +113,7 @@ extern UCHAR  g_cfg_mac_set;
 extern UCHAR  g_cfg_mac[6];
 extern USHORT g_cfg_speed;                      /* 0 = auto, or 10 / 100 / 1000 / 2500      */
 extern UCHAR  g_cfg_eee;                        /* 0 = off (default), 1 = on                */
+extern USHORT g_cfg_coalesce;                   /* 0 = off, or 10..500 us (default 80 us)   */
 
 void   ndis_setup_16(USHORT data16_sel, USHORT off_ndis16);
 void   ndis_set_irq(UCHAR irq);

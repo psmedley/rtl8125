@@ -31,6 +31,7 @@
 #define RTL_INTRSTATUS_8125     0x003C  /* 32-bit interrupt status (8125)                */
 #define RTL_TXCONFIG            0x0040  /* 32-bit TX configuration & chip XID            */
 #define RTL_RXCONFIG            0x0044  /* 32-bit RX configuration                       */
+#define RTL_TIMERCNT            0x0048  /* 32-bit hardware timer counter (write resets)  */
 #define RTL_CFG9346             0x0050  /* 8-bit config register write lock              */
 #define RTL_CONFIG0             0x0051
 #define RTL_CONFIG1             0x0052
@@ -38,6 +39,8 @@
 #define RTL_CONFIG3             0x0054
 #define RTL_CONFIG4             0x0055
 #define RTL_CONFIG5             0x0056
+#define RTL_TIMERINT0           0x0058  /* 32-bit hardware timer interrupt 0 threshold   */
+#define RTL_TIMERINT1           0x005C  /* 32-bit hardware timer interrupt 1 threshold   */
 #define RTL_CSIDR               0x0064  /* CSI data register (PCIe cfg indirect)         */
 #define RTL_CSIAR               0x0068  /* CSI address register                          */
 #define RTL_PHYSTATUS           0x006C  /* 8-bit link/PHY status                         */
@@ -46,6 +49,7 @@
 #define RTL_ERIAR               0x0074  /* ERI address register                          */
 #define RTL_INT_CFG1_8125       0x007A  /* 16-bit interrupt config 1 (8125B)             */
 #define RTL_EPHYAR              0x0080  /* 32-bit PCIe EPHY access register              */
+#define RTL_TIMERINT2           0x008C  /* 32-bit hardware timer interrupt 2 threshold   */
 #define RTL_TXPOLL_8125         0x0090  /* 16-bit TX doorbell register (8125)            */
 #define RTL_OCPDR               0x00B0  /* 32-bit MAC OCP access register                */
 #define RTL_GPHY_OCP            0x00B8  /* 32-bit GPHY OCP access register               */
@@ -57,6 +61,7 @@
 #define RTL_RXDESC_ADDR_LO      0x00E4  /* RX descriptor ring physical addr low          */
 #define RTL_RXDESC_ADDR_HI      0x00E8  /* RX descriptor ring physical addr high         */
 #define RTL_MISC                0x00F0  /* 32-bit miscellaneous control (RXDV_GATED_EN)  */
+#define RTL_TIMERINT3           0x00F4  /* 32-bit hardware timer interrupt 3 threshold   */
 #define RTL_MAC0_BKP            0x19E0  /* 6-byte backup MAC address register (8125)     */
 #define RTL_RSS_CTRL_8125       0x4500  /* 32-bit RSS control (0 = disabled)             */
 #define RTL_Q_NUM_CTRL_8125     0x4800  /* 16-bit RX queue count control (0 = 1 queue)   */
@@ -83,6 +88,7 @@
 #define INTR_RXOK               0x00000001UL
 
 #define RTL8125_IRQ_MASK        (INTR_RXOK | INTR_RXERR | INTR_TXOK | INTR_TXERR | INTR_LINKCHG)
+#define RTL8125_IRQ_MASK_TIMER  (INTR_RXERR | INTR_TXERR | INTR_LINKCHG | INTR_PCSTIMEOUT)
 
 /* ---- TxConfig (0x40) bits ----------------------------------------------------------- */
 #define TX_DMA_BURST_UNLIM      7UL

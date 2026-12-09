@@ -165,6 +165,7 @@ USHORT rtl8125_dbg_read(ULONG phys, USHORT max_len)
    puts_out(" spur="); putdec_out(g_irq_spurious);
    puts_out(" hook="); putdec_out(g_hook_runs);
    puts_out(" tmr_poll="); putdec_out(g_tmr_found);
+   puts_out(" coal="); putdec_out(g_cfg_coalesce); puts_out("us");
    puts_out("\r\n");
 
    puts_out("RX : pkts="); putdec_out(rx_pkt);
@@ -190,6 +191,20 @@ USHORT rtl8125_dbg_read(ULONG phys, USHORT max_len)
    rt_movmem(dst, g_out, n);
    phys_iounmap(dst);
    return n;
+}
+
+static USHORT decval(const char **pp)
+{
+   USHORT v = 0;
+   const char *p = *pp;
+
+   while (*p == ' ') p++;
+   while (*p >= '0' && *p <= '9') {
+      v = (USHORT)(v * 10 + (*p - '0'));
+      p++;
+   }
+   *pp = p;
+   return v;
 }
 
 static USHORT hexval(const char **pp)
@@ -239,6 +254,9 @@ void rtl8125_dbg_write(ULONG phys, USHORT n)
       rtl8125_poll_link();
    } else if (p[0] == 'r' && p[1] == 'e' && p[2] == 's' && p[3] == 'e' && p[4] == 't') {
       rtl8125_reset_mac();
+   } else if (p[0] == 'c' && p[1] == 'o' && p[2] == 'a' && p[3] == 'l') {
+      p += 4;
+      rtl8125_set_coalesce(decval(&p));
    } else if (p[0] == 'r' && (p[1] == 'm' || p[1] == 'o' || p[1] == 'p')) {
       char kind = p[1];
       ULONG val = 0;

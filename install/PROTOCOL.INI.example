@@ -7,6 +7,7 @@
 ;   NETADDRESS = "02E04C812501"   ; Override hardware MAC address (12 hex digits)
 ;   SPEED = 1000                  ; Limit max advertised speed: 10, 100, 1000, or 2500 (default: auto)
 ;   EEE = 0                       ; Energy Efficient Ethernet: 0 = off (default), 1 = on
+;   COALESCE = 80                 ; Dynamic timer IRQ coalescing in us: 0 = off, 10..500 (default: 80)
 ;   MSI = 1                       ; ACPI.PSD MSI interrupt: 1 = on (default), 0 = force legacy INTx
 ;   IRQ = 11                      ; Override PCI interrupt line (forces legacy INTx)
 ;   RM = 1                        ; Resource Manager (RESMGR$) registration: 1 = on (default), 0 = skip

@@ -41,9 +41,11 @@ typedef struct {
    USHORT       last_physr;
    UCHAR        link_poll_req;  /* set by timer tick to refresh link in context hook     */
 
-   /* Interrupt state */
+   /* Interrupt & dynamic timer coalescing state */
    ULONG        irq_mask;
    ULONG        pending_isr;
+   UCHAR        sim_im;         /* 1 while hardware timer moderation is active           */
+   ULONG        coal_ticks;     /* TIMERINT0 threshold (125 ticks/us; 0 = disabled)      */
 
    /* DMA descriptor rings */
    DMA          tx_ring_dma;
@@ -77,6 +79,7 @@ void        rtl8125_reset_mac(void);
 void        rtl8125_shutdown(void);
 void        rtl8125_set_station_addr(const UCHAR *mac);
 void        rtl8125_set_rx_mode(void);
+void        rtl8125_set_coalesce(USHORT usecs);
 void        rtl8125_poll_link(void);
 
 /* ---- MAC OCP / ERI / EPHY accessors (rtl8125_hw.c) ---------------------------------- */

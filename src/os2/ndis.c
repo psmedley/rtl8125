@@ -50,6 +50,7 @@ UCHAR  g_cfg_mac_set;
 UCHAR  g_cfg_mac[6];
 USHORT g_cfg_speed;          /* 0 = auto, or 10 / 100 / 1000 / 2500 */
 UCHAR  g_cfg_eee = 0;        /* 0 = off (default for max stability), 1 = on */
+USHORT g_cfg_coalesce = 80;  /* 0 = off, or 10..500 us dynamic timer coalescing */
 
 /* NDIS RX pool: 4 x 48640-byte low fixed KernVMAlloc blocks mapped to g_ndis_rx_sel[0..3] */
 static UCHAR   *g_rxp_va[RXP_N];
@@ -749,6 +750,11 @@ static void pi_line(char *l)
          g_cfg_speed = parse_dec(v);
       } else if (eqn(k, klen, "eee")) {
          g_cfg_eee = (UCHAR)(parse_dec(v) ? 1 : 0);
+      } else if (eqn(k, klen, "coalesce")) {
+         USHORT w = parse_dec(v);
+         if (w > 0 && w < 10) w = 10;
+         if (w > 500) w = 500;
+         g_cfg_coalesce = w;
       } else if (eqn(k, klen, "msi")) {
          g_nomsi = (UCHAR)(parse_dec(v) ? 0 : 1);
       } else if (eqn(k, klen, "rm")) {

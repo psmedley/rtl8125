@@ -568,8 +568,12 @@ static void rtl_hw_start(void)
    /* EEE TX idle timer (MTU 1500 + ETH_HLEN 14 + 0x20 = 0x060E) */
    mmio_wr16(RTL_EEE_TXIDLE_8125, 1500U + 14U + 0x20U);
 
-   /* Disable interrupt vector mapping and interrupt coalescing */
+   /* Disable interrupt vector mapping, hardware timer interrupts, and interrupt coalescing */
    mmio_wr8(RTL_INT_CFG0_8125, 0x00U);
+   mmio_wr32(RTL_TIMERINT0, 0UL);
+   mmio_wr32(RTL_TIMERINT1, 0UL);
+   mmio_wr32(RTL_TIMERINT2, 0UL);
+   mmio_wr32(RTL_TIMERINT3, 0UL);
    if (g_rtl.ver == RTL_VER_8125B) {
       for (off = 0x0A00UL; off < 0x0A80UL; off += 4UL)
          mmio_wr32(off, 0UL);
@@ -612,7 +616,10 @@ static void rtl_hw_start(void)
                            (TX_IFG_SHORTEST << TX_IFG_SHIFT));
    rtl8125_set_rx_mode();
 
-   /* Clear any stale interrupts and enable active mask */
+   /* Clear any stale interrupts and enable active mask (start in immediate IRQ mode) */
+   g_rtl.sim_im     = 0;
+   g_rtl.irq_mask   = RTL8125_IRQ_MASK;
+   g_rtl.coal_ticks = (ULONG)g_cfg_coalesce * 125UL;
    mmio_wr32(RTL_INTRSTATUS_8125, 0xFFFFFFFFUL);
    mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
    rtl_pci_commit();
@@ -687,7 +694,10 @@ void rtl8125_close_adapter(void)
    if (!g_rtl.up)
       return;
 
-   g_rtl.up = 0;
+   g_rtl.up     = 0;
+   g_rtl.sim_im = 0;
+   g_rtl.irq_mask = RTL8125_IRQ_MASK;
+   mmio_wr32(RTL_TIMERINT0, 0UL);
    rtl_irq_mask_and_ack();
    mmio_wr32(RTL_RXCONFIG, mmio_rd32(RTL_RXCONFIG) & ~RX_ACCEPT_ALL_MASK);
    rtl_enable_rxdvgate();
@@ -705,7 +715,10 @@ void rtl8125_reset_mac(void)
       return;
 
    if (was_up) {
-      g_rtl.up = 0;
+      g_rtl.up       = 0;
+      g_rtl.sim_im   = 0;
+      g_rtl.irq_mask = RTL8125_IRQ_MASK;
+      mmio_wr32(RTL_TIMERINT0, 0UL);
       rtl_irq_mask_and_ack();
       mmio_wr32(RTL_RXCONFIG, mmio_rd32(RTL_RXCONFIG) & ~RX_ACCEPT_ALL_MASK);
       rtl_enable_rxdvgate();
@@ -726,6 +739,34 @@ void rtl8125_shutdown(void)
    rtl8125_close_adapter();
    if (g_rtl.probed && g_rtl.ver == RTL_VER_8125BP && g_rtl.dash_enabled)
       rtl8125bp_driver_stop();
+}
+
+void rtl8125_set_coalesce(USHORT usecs)
+{
+   USHORT fl;
+
+   if (usecs > 0 && usecs < 10)
+      usecs = 10;
+   if (usecs > 500)
+      usecs = 500;
+
+   fl = rt_irq_save();
+   g_cfg_coalesce   = usecs;
+   g_rtl.coal_ticks = (ULONG)usecs * 125UL;
+   if (g_rtl.up) {
+      if (usecs == 0) {
+         g_rtl.sim_im   = 0;
+         g_rtl.irq_mask = RTL8125_IRQ_MASK;
+         mmio_wr32(RTL_TIMERINT0, 0UL);
+         mmio_wr32(RTL_INTRSTATUS_8125, INTR_PCSTIMEOUT);
+         mmio_wr32(RTL_INTRMASK_8125, g_rtl.irq_mask);
+      } else if (g_rtl.sim_im) {
+         mmio_wr32(RTL_TIMERINT0, g_rtl.coal_ticks);
+      }
+   }
+   rt_irq_restore(fl);
+   if (g_rtl.up && usecs == 0)
+      hook_arm();
 }
 
 void rtl8125_poll_link(void)
